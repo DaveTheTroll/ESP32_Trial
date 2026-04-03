@@ -1,11 +1,12 @@
 #pragma once
 
-typedef struct _StepperMotorConfig
+typedef struct _StepperMotor
 {
     int inputPins[4];    // The input pin numbers
     int duration;    // Step duration in ms
-} StepperMotorConfig;
+    int position;
+} StepperMotor;
 
 
-void stepperSetup(StepperMotorConfig *pConfig);
-void stepperStep(StepperMotorConfig *pConfig, int noOfSteps);    // Step a certain number of steps. + for one way and - for the other
+void stepperSetup(StepperMotor *pStepper);
+void stepperStep(StepperMotor *pStepper, int noOfSteps);

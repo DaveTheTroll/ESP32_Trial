@@ -4,47 +4,48 @@
 #include "driver/gpio.h"
 #include <StepperMotor.h>
 
-void stepperSetup(StepperMotorConfig *pConfig)
+void stepperSetup(StepperMotor *pStepper)
 {
     for(int i = 0; i < 4; i++)
     {
         //pinMode(this->inputPins[i], OUTPUT);
-        gpio_reset_pin(pConfig->inputPins[i]);
-    	gpio_set_direction(pConfig->inputPins[i], GPIO_MODE_OUTPUT);
+        gpio_reset_pin(pStepper->inputPins[i]);
+    	gpio_set_direction(pStepper->inputPins[i], GPIO_MODE_OUTPUT);
     }
 }
 
-void stepperStep(StepperMotorConfig *pConfig, int noOfSteps)
-{
-    //    The following 2D array represents the sequence that must be
-    //    used to acheive rotation. The rows correspond to each step, and
-    //    the columns correspond to each input. L
-    bool sequence[][4] = {{false, false, false, true },
-                          {false, false, true, true},
-                          {false, false, true, false },
-                          {false, true, true, false},
-                          {false, true, false, false },
-                          {true, true, false, false},
-                          {true, false, false, false },
-                          {true, false, false, true}};
-                     
-    int factor = abs(noOfSteps) / noOfSteps;    // If noOfSteps is +, factor = 1. If noOfSteps is -, factor = -1
-    noOfSteps = abs(noOfSteps);    // If noOfSteps was in fact negative, make positive for future operations
+#define STEPPER_FULLSTEP
 
-    //    The following algorithm runs through the sequence the specified number
-    //    of times
-    for(int sequenceNum = 0;  sequenceNum <= noOfSteps/8; sequenceNum++)
+void stepperStep(StepperMotor *pStepper, int noOfSteps)
+{
+	#ifdef STEPPER_FULLSTEP
+    bool sequence[][4] = {{true, false, false, true },
+                          {false, false, true, true},
+                          {false, true, true, false },
+                          {true, true, false, false}};
+    #else
+    bool sequence[][4] = {{1,1,0,0},
+                          {1,0,0,0},
+                          {1,0,0,1},
+                          {0,0,0,1},
+                          {0,0,1,1},
+                          {0,0,1,0},
+                          {0,1,1,0},
+                          {0,1,0,0}};
+    #endif
+    const int sequenceLen = sizeof(sequence) / (4 * sizeof(bool));
+    
+    int N = abs(noOfSteps);
+    int dir = noOfSteps > 0 ? 1 : -1;
+    
+    int pos = pStepper->position;
+    for(int n=0; n<N; n++)
     {
-        for(int position = 0; ( position < 8 ) && ( position < ( noOfSteps - sequenceNum*8 )); position++)
-        {
-			int j = (int)(3.5 - (3.5*factor) + (factor*position));
-            //delay(duration);
-            vTaskDelay(pConfig->duration / portTICK_PERIOD_MS);
-            for(int i = 0; i < 4; i++)
-            {
-                //digitalWrite(this->inputPins[i], sequence[(int)(3.5 - (3.5*factor) + (factor*position))][i]);
-                gpio_set_level(pConfig->inputPins[i], !sequence[j][i]);
-            }
-        }
-    }
+		pos += dir;
+		int iSeq = pos % sequenceLen;
+		vTaskDelay(pStepper->duration / portTICK_PERIOD_MS);
+		for(int j=0; j<4; j++)
+			gpio_set_level(pStepper->inputPins[j], sequence[iSeq][j]);
+	}
+	pStepper->position = pos;
 }

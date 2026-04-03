@@ -47,12 +47,14 @@ static void configure_led(void)
 void app_main(void)
 {
     configure_led();
-    StepperMotorConfig stepper = {{18,17,16,15},50};
+    StepperMotor stepper = {{18,17,16,15}, 10, 0};
     stepperSetup(&stepper);
 
-	int i = 0;
+	ESP_LOGI(TAG, "STEPPER DELAY %dms", stepper.duration);
+
+	//int i = 0;
     while (1) {
-        if ((i++%20) == 0)
+        //if ((i++%20) == 0)
         {
         	//ESP_LOGI(TAG, "Turning the LED %s!", s_led_state == true ? "ON" : "OFF");
 	        blink_led();

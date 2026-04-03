@@ -61,9 +61,11 @@
 #endif
 
 /* AP Configuration */
-#define EXAMPLE_ESP_WIFI_AP_SSID            CONFIG_ESP_WIFI_AP_SSID
+#define EXAMPLE_ESP_WIFI_AP_SSID            "Red_ESP_3_C"
+											// CONFIG_ESP_WIFI_AP_SSID
 #define EXAMPLE_ESP_WIFI_AP_PASSWD          CONFIG_ESP_WIFI_AP_PASSWORD
-#define EXAMPLE_ESP_WIFI_CHANNEL            CONFIG_ESP_WIFI_AP_CHANNEL
+#define EXAMPLE_ESP_WIFI_CHANNEL            1
+											//CONFIG_ESP_WIFI_AP_CHANNEL
 #define EXAMPLE_MAX_STA_CONN                CONFIG_ESP_MAX_STA_CONN_AP
 
 
@@ -208,7 +210,8 @@ void app_main(void)
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&cfg));
 
-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
+    //ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
 
     /* Initialize AP */
     ESP_LOGI(TAG_AP, "ESP_WIFI_MODE_AP");
@@ -217,25 +220,23 @@ void app_main(void)
     esp_netif_t *esp_netif_ap = wifi_init_softap();
 
     /* Initialize STA */
-    ESP_LOGI(TAG_STA, "ESP_WIFI_MODE_STA");
-    esp_netif_t *esp_netif_sta = wifi_init_sta();
+    //ESP_LOGI(TAG_STA, "ESP_WIFI_MODE_STA");
+    //esp_netif_t *esp_netif_sta = wifi_init_sta();
 
     /* Start WiFi */
     ESP_ERROR_CHECK(esp_wifi_start() );
 
+    // Wait until either the connection is established (WIFI_CONNECTED_BIT) or
+    // connection failed for the maximum number of re-tries (WIFI_FAIL_BIT).
+    // The bits are set by event_handler() (see above)
     /*
-     * Wait until either the connection is established (WIFI_CONNECTED_BIT) or
-     * connection failed for the maximum number of re-tries (WIFI_FAIL_BIT).
-     * The bits are set by event_handler() (see above)
-     */
     EventBits_t bits = xEventGroupWaitBits(s_wifi_event_group,
                                            WIFI_CONNECTED_BIT | WIFI_FAIL_BIT,
                                            pdFALSE,
                                            pdFALSE,
                                            portMAX_DELAY);
-
-    /* xEventGroupWaitBits() returns the bits before the call returned,
-     * hence we can test which event actually happened. */
+    // xEventGroupWaitBits() returns the bits before the call returned,
+    // hence we can test which event actually happened.
     if (bits & WIFI_CONNECTED_BIT) {
         ESP_LOGI(TAG_STA, "connected to ap SSID:%s password:%s",
                  EXAMPLE_ESP_WIFI_STA_SSID, EXAMPLE_ESP_WIFI_STA_PASSWD);
@@ -247,9 +248,10 @@ void app_main(void)
         ESP_LOGE(TAG_STA, "UNEXPECTED EVENT");
         return;
     }
+    */
 
     /* Set sta as the default interface */
-    esp_netif_set_default_netif(esp_netif_sta);
+    //esp_netif_set_default_netif(esp_netif_sta);
 
     /* Enable napt on the AP netif */
     if (esp_netif_napt_enable(esp_netif_ap) != ESP_OK) {
